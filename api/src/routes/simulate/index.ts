@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { PriceService } from "../../services/price-service/price-service";
-import { priceQueryValidator } from "../../validators/price-query.validator";
+import { PriceService } from "../../shared/services/price-service/price-service";
+import { priceQueryValidator } from "../../shared/validators/price-query.validator";
 import { simulateJsonValidator } from "./simulate-json.validator";
 
 const app = new Hono();
@@ -92,7 +92,7 @@ app.post("/", priceQueryValidator, simulateJsonValidator, async (c) => {
         }
 
         batteryTimeSeries.push({
-            t: timeSeriesItem.ts,
+            ts: timeSeriesItem.ts,
             price: timeSeriesItem.lmp,
             action: desiredAction,
             power_kw: powerKw,

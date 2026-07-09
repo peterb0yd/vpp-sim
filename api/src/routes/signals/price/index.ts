@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { PriceService } from "../../../services/price-service/price-service";
-import { priceQueryValidator } from "../../../validators/price-query.validator";
+import { PriceService } from "../../../shared/services/price-service/price-service";
+import { priceQueryValidator } from "../../../shared/validators/price-query.validator";
 
 const app = new Hono();
 

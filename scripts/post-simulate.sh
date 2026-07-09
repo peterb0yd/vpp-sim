@@ -1,4 +1,4 @@
-curl -s -X POST "http://localhost:8080/simulate?location=ZURICH" \
+curl -s -X POST "http://localhost:3000/api/simulate?location=ZURICH" \
   -H "Content-Type: application/json" \
   -d '{
     "battery": {

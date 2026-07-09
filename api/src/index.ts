@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { generateJson } from "./lib/openai";
 import price from "./routes/signals/price";
 import emissions from "./routes/signals/emissions";
 import simulate from "./routes/simulate";
