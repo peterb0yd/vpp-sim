@@ -25,13 +25,13 @@ export default createController(routes.api.signals, {
             }
 
             const { location, start, end, market, components } = parsed.value;
-            const timeSeries = await PriceService.getPriceTimeSeries(
+            const timeSeries = await PriceService.getPriceTimeSeries({
                 location,
                 start,
                 end,
                 market,
                 components,
-            );
+            });
 
             return jsonResponse({
                 meta: {

@@ -1,0 +1,23 @@
+Your list is all supply and storage, but demand-side flexibility is arguably *the* defining VPP resource in real deployments (this is what Tesla, Sunrun, and the utility DR programs actually aggregate):
+
+- **Smart thermostats / HVAC** — pre-cool or shed during price spikes; a house is a thermal battery
+- **Resistive water heaters** — cheap shiftable load, huge fleets
+- **Managed EV charging (V1G)** — shifting *when* the car charges, distinct from V2G discharge; V1G is deployed today at scale while V2G is still mostly pilots. Worth modeling as two capabilities of one entity
+- **Commercial/industrial curtailment** — a factory or big-box store shedding load on dispatch
+
+A couple of smaller adds if you want completeness: **backup generators / CHP** (dispatchable generation, the only archetype that can produce on command) and **thermal storage** (ice storage in commercial buildings — behaves like a battery with weird constraints).
+
+## How many entities to actually model
+
+Don't write one simulation model per entity name — you'll write the residential-battery loop, then copy it for commercial batteries, then again for EVs. Under the hood there are only about four physical archetypes:
+
+| Archetype | Behavior | Your entities that map to it |
+|---|---|---|
+| Storage | Charge/discharge with SoC, power limit, efficiency | Commercial battery, home battery, EV (V2G), thermal storage |
+| Non-dispatchable generation | Profile-driven output, curtailable | Rooftop solar, commercial solar, small wind |
+| Flexible load | Baseline consumption that can shift or shed within comfort constraints | HVAC, water heaters, V1G charging, C&I curtailment |
+| Dispatchable generation | Produces on command, fuel cost, min/max output | Genset, CHP |
+
+Your existing `SimulateService` loop is already the storage archetype — `BatteryData` (capacity, power limit, efficiency, SoC) just needs different parameter values to become a home battery versus a grid-scale one. An EV is a storage asset plus an *availability window* (plugged in overnight, gone during the day), which is a small extension, and that same availability concept reuses for flexible loads.
+
+So my recommendation for the final state: **4 archetype models, presented as roughly 8 entity types** — commercial battery, residential battery, EV (V1G/V2G), commercial solar, rooftop solar, smart HVAC/thermostat fleet, water heater fleet, and C&I curtailment — with small wind and genset/CHP as optional extras. For the build order, I'd do solar next (it's the simplest model — a generation profile), then flexible load, since battery + solar + flexible load is enough to demonstrate the interesting VPP behavior: absorbing midday solar, shifting load off the evening peak, and discharging into it.

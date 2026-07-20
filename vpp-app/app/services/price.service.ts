@@ -1,5 +1,6 @@
 import neatCsv from "neat-csv";
 import { openLazyFile } from "remix/fs";
+import type { PriceTimeSeries } from "../types/prices.types.ts";
 
 const STATION_DELIMETER = "-";
 
@@ -24,14 +25,22 @@ async function loadPriceCsvText() {
     return text;
 }
 
+type GetPriceTimeSeriesRequest = {
+    location: string;
+    start: string | undefined;
+    end: string | undefined;
+    market?: string;
+    components?: boolean;
+};
+
 export class PriceService {
-    static async getPriceTimeSeries(
-        location: string,
-        start: string | undefined,
-        end: string | undefined,
-        market?: string,
-        components?: boolean,
-    ) {
+    static async getPriceTimeSeries({
+        location,
+        start,
+        end,
+        market,
+        components,
+    }: GetPriceTimeSeriesRequest): Promise<PriceTimeSeries> {
         const text = await loadPriceCsvText();
         const data = await neatCsv(text, {
             headers: [
