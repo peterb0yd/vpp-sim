@@ -4,7 +4,7 @@ import type { Battery } from "../entities/battery.tsx";
 import type { PowerGrid } from "../entities/power-grid.tsx";
 import type { EV } from "../entities/ev.tsx";
 import type { ResidentialSolarWithEV } from "../entities/residential-solar-with-ev.tsx";
-import type { EnergyFlowDirection } from "./energy.types.ts";
+import type { EnergyFlowDirection } from "../enums/energy.enums.ts";
 
 export type EntityPlacement = {
     name: string;

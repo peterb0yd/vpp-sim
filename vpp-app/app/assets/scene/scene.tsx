@@ -1,17 +1,12 @@
-import { addEventListeners, clientEntry, css, type Handle } from "remix/ui";
+import { addEventListeners, type Handle } from "remix/ui";
 import { Battery } from "./entities/battery.tsx";
-import { CommercialSolar } from "./entities/commercial-solar.tsx";
-import { EV } from "./entities/ev.tsx";
 import { PowerGrid } from "./entities/power-grid.tsx";
 import { ResidentialSolar } from "./entities/residential-solar.tsx";
-import { ResidentialSolarWithEV } from "./entities/residential-solar-with-ev.tsx";
-import type { EntityPlacement, EnergyFlow } from "./types/entity.types.ts";
 import { EnergyFlowLine } from "./components/energy-flow-line.tsx";
-import { EnergyFlowDirection } from "./types/energy.types.ts";
-import { HomePageMain } from "../home-page/main.tsx";
-import type { PlaybackState } from "../playback-controls/playback-state.ts";
 import type { SimulationResult } from "../../types/simulation.types.ts";
 import { HomePageProvider } from "../home-page/provider.tsx";
+import { EntityKind } from "./enums/entity.enums.ts";
+import { EnergyFlowDirection } from "./enums/energy.enums.ts";
 
 type SceneProps = {
     simulation: SimulationResult;
@@ -22,6 +17,37 @@ const SCENE_HEIGHT = 800;
 
 const POWER_GRID_X = SCENE_WIDTH / 2 - PowerGrid.WIDTH / 2;
 const POWER_GRID_Y = SCENE_HEIGHT / 2 - PowerGrid.HEIGHT / 2;
+
+const getEntityMapLocation = (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+) => {
+    return {
+        x: x * SCENE_WIDTH + width / 2,
+        y: y * SCENE_HEIGHT + height / 2,
+    };
+};
+
+const getEnergyFlowDirection = (action: string) => {
+    action = action.toLowerCase();
+    if (
+        action === EnergyFlowDirection.CHARGE ||
+        action === EnergyFlowDirection.GENERATE
+    ) {
+        return EnergyFlowDirection.CHARGE;
+    } else if (action === EnergyFlowDirection.DISCHARGE) {
+        return EnergyFlowDirection.DISCHARGE;
+    } else if (
+        action === EnergyFlowDirection.IDLE ||
+        action === EnergyFlowDirection.CURTAIL
+    ) {
+        return EnergyFlowDirection.IDLE;
+    } else {
+        return EnergyFlowDirection.IDLE;
+    }
+};
 
 export function Scene(handle: Handle<SceneProps>) {
     let { simulation } = handle.props;
@@ -37,11 +63,19 @@ export function Scene(handle: Handle<SceneProps>) {
     return () => {
         const entities = simulationEntities.map((entity: any) => {
             let tsItem = entity.timeseries[playbackState.currentIndex];
+            const Component =
+                entity.kind === EntityKind.BATTERY ? Battery : ResidentialSolar;
+            let mapLocation = getEntityMapLocation(
+                entity.mapLocation.x,
+                entity.mapLocation.y,
+                Component.WIDTH,
+                Component.HEIGHT,
+            );
             return {
                 ...entity,
-                Component: Battery, // TEMP!
-                x: SCENE_WIDTH / 2 - Battery.WIDTH / 2 + Battery.WIDTH * 2,
-                y: SCENE_HEIGHT / 2 - Battery.HEIGHT / 2,
+                Component,
+                x: mapLocation.x,
+                y: mapLocation.y,
                 soc: tsItem.soc,
                 action: tsItem.action,
                 cost: tsItem.cost,
@@ -50,22 +84,30 @@ export function Scene(handle: Handle<SceneProps>) {
         });
 
         const energyFlows = entities.map((entity: any) => {
+            let tsItem = entity.timeseries[playbackState.currentIndex];
+            let direction = getEnergyFlowDirection(tsItem.action);
+            let mapLocation = getEntityMapLocation(
+                entity.mapLocation.x,
+                entity.mapLocation.y,
+                entity.Component.WIDTH,
+                entity.Component.HEIGHT,
+            );
             return {
-                fromX: entity.x,
-                fromY: entity.y,
-                fromWidth: Battery.WIDTH,
-                fromHeight: Battery.HEIGHT,
+                fromX: mapLocation.x,
+                fromY: mapLocation.y,
+                fromWidth: entity.Component.WIDTH,
+                fromHeight: entity.Component.HEIGHT,
                 toX: POWER_GRID_X,
                 toY: POWER_GRID_Y,
                 toWidth: PowerGrid.WIDTH,
                 toHeight: PowerGrid.HEIGHT,
-                direction: EnergyFlowDirection.DISCHARGE,
+                direction,
             };
         });
 
         return (
             <svg
-                viewBox={`0 0 1000 1000`}
+                viewBox={`0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`}
                 width={SCENE_WIDTH}
                 height={SCENE_HEIGHT}
                 fill="none"
@@ -92,19 +134,17 @@ export function Scene(handle: Handle<SceneProps>) {
                     y={SCENE_HEIGHT / 2 - PowerGrid.HEIGHT / 2}
                 />
 
-                {entities.map((entity) => {
-                    return (
-                        <entity.Component
-                            key={entity.name}
-                            x={entity.x}
-                            y={entity.y}
-                            soc={entity.soc}
-                            action={entity.action}
-                            cost={entity.cost}
-                            revenue={entity.revenue}
-                        />
-                    );
-                })}
+                {entities.map((entity) => (
+                    <entity.Component
+                        key={entity.name}
+                        x={entity.x}
+                        y={entity.y}
+                        soc={entity.soc}
+                        action={entity.action}
+                        cost={entity.cost}
+                        revenue={entity.revenue}
+                    />
+                ))}
             </svg>
         );
     };

@@ -19,12 +19,6 @@ type TimeSeries = {
     energyCongestionPrice: number;
 };
 
-async function loadPriceCsvText() {
-    let file = openLazyFile("./data/PUB_DAHourlyEnergyLMP.csv");
-    let text = await file.text();
-    return text;
-}
-
 type GetPriceTimeSeriesRequest = {
     location: string;
     start: string | undefined;
@@ -41,7 +35,8 @@ export class PriceService {
         market,
         components,
     }: GetPriceTimeSeriesRequest): Promise<PriceTimeSeries> {
-        const text = await loadPriceCsvText();
+        let file = openLazyFile("./data/PUB_DAHourlyEnergyLMP.csv");
+        let text = await file.text();
         const data = await neatCsv(text, {
             headers: [
                 PriceHeaders.DELIVERY_HOUR,

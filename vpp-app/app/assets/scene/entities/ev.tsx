@@ -1,6 +1,6 @@
 import { type Handle } from "remix/ui";
 import type { EntityProps } from "../types/entity.types.ts";
-import { EnergyFlowDirection } from "../types/energy.types.ts";
+import { EnergyFlowDirection } from "../enums/energy.enums.ts";
 import { ChargeMeter } from "../components/charge-meter.tsx";
 
 const EV_WIDTH = 180;

@@ -1,44 +1,46 @@
 import { type SimulationEntityResult } from "../types/simulation.types.ts";
-import type { Battery, Strategy } from "../types/battery.types.ts";
+import type { BatterySpecification } from "../types/battery.types.ts";
 import type { PriceTimeSeries } from "../types/prices.types.ts";
 import { BatteryAction } from "../enums/battery.enums.ts";
-import { EntityKind } from "../enums/entity.enums.ts";
+import { DeviceKind } from "../enums/entity.enums.ts";
 
 type BatterySimulationRequest = {
     name: string;
     dtHours: number;
-    battery: Battery;
-    strategy: Strategy;
+    batterySpecification: BatterySpecification;
     priceTimeSeries: PriceTimeSeries;
+    x: number;
+    y: number;
 };
 
 export class BatteryService {
     static async getBatterySimulation({
         name,
         dtHours,
-        battery,
-        strategy,
+        batterySpecification,
         priceTimeSeries,
+        x,
+        y,
     }: BatterySimulationRequest): Promise<SimulationEntityResult> {
         const batteryTimeSeries = [];
         let cost = 0;
         let revenue = 0;
         let cycleEnergyKwh = 0;
-        let currentSoc = battery.initialSoc;
+        let currentSoc = batterySpecification.initialSoc;
 
         for (const timeSeriesItem of priceTimeSeries) {
-            let desiredAction = BatteryAction.HOLD;
+            let desiredAction = BatteryAction.IDLE;
             let maxPowerBySoc = 0;
             let powerKw = 0;
 
             // 1. Decide desired action from price alone
             if (
-                timeSeriesItem.lmp <= strategy.chargeBelow &&
+                timeSeriesItem.lmp <= batterySpecification.chargeBelow &&
                 currentSoc < 1.0
             ) {
                 desiredAction = BatteryAction.CHARGE;
             } else if (
-                timeSeriesItem.lmp >= strategy.dischargeAbove &&
+                timeSeriesItem.lmp >= batterySpecification.dischargeAbove &&
                 currentSoc > 0.0
             ) {
                 desiredAction = BatteryAction.DISCHARGE;
@@ -47,11 +49,19 @@ export class BatteryService {
             // 2. Clip desired power to what's physically feasible
             if (desiredAction === BatteryAction.CHARGE) {
                 maxPowerBySoc =
-                    ((1.0 - currentSoc) * battery.capacityKwh) / dtHours;
-                powerKw = Math.min(battery.powerLimitKw, maxPowerBySoc);
+                    ((1.0 - currentSoc) * batterySpecification.capacityKwh) /
+                    dtHours;
+                powerKw = Math.min(
+                    batterySpecification.powerLimitKw,
+                    maxPowerBySoc,
+                );
             } else if (desiredAction === BatteryAction.DISCHARGE) {
-                maxPowerBySoc = (currentSoc * battery.capacityKwh) / dtHours;
-                powerKw = Math.min(battery.powerLimitKw, maxPowerBySoc);
+                maxPowerBySoc =
+                    (currentSoc * batterySpecification.capacityKwh) / dtHours;
+                powerKw = Math.min(
+                    batterySpecification.powerLimitKw,
+                    maxPowerBySoc,
+                );
             } else {
                 powerKw = 0;
             }
@@ -62,13 +72,14 @@ export class BatteryService {
             // 4. Update SoC, applying round-trip efficiency on the way in
             if (desiredAction === BatteryAction.CHARGE) {
                 currentSoc +=
-                    (energyKwh * Math.sqrt(battery.roundTripEfficiency)) /
-                    battery.capacityKwh;
+                    (energyKwh *
+                        Math.sqrt(batterySpecification.roundTripEfficiency)) /
+                    batterySpecification.capacityKwh;
             } else if (desiredAction === BatteryAction.DISCHARGE) {
                 currentSoc -=
                     energyKwh /
-                    Math.sqrt(battery.roundTripEfficiency) /
-                    battery.capacityKwh;
+                    Math.sqrt(batterySpecification.roundTripEfficiency) /
+                    batterySpecification.capacityKwh;
             }
             currentSoc = Math.max(0.0, Math.min(1.0, currentSoc));
 
@@ -94,11 +105,15 @@ export class BatteryService {
 
         return {
             name,
-            kind: EntityKind.BATTERY,
+            kind: DeviceKind.BATTERY,
             timeseries: batteryTimeSeries,
             cost: cost,
             revenue: revenue,
             cycleEnergyKwh: cycleEnergyKwh,
+            mapLocation: {
+                x,
+                y,
+            },
         };
     }
 }
